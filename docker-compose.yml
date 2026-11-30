@@ -1,0 +1,51 @@
+# Base file: safe for production. Dev extras live in
+# docker-compose.override.yml (loaded automatically by `docker compose`).
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: app
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 5s
+      retries: 10
+  redis:
+    image: redis:7
+    restart: unless-stopped
+  api:
+    build: .
+    restart: unless-stopped
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"
+    env_file: .env
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+  worker:
+    build: .
+    restart: unless-stopped
+    command: celery -A app.workers.celery_app worker -l info
+    env_file: .env
+    volumes: [uploads:/data/uploads]
+    depends_on: [api]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    profiles: ["prod"]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on: [api]
+volumes:
+  pgdata:
+  uploads:
+  caddydata:
