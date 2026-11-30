@@ -1,10 +1,4 @@
-# Replace with real GitHub usernames.
-/app/services/        @dev-b
-/app/workers/         @dev-b
-/app/db/              @dev-a
-/app/api/             @dev-a
-/app/schemas/         @dev-a
-/Dockerfile           @dev-c
-/docker-compose*.yml  @dev-c
-/deploy/              @dev-c
-/.github/             @dev-c
+* @artemkafrog
+/app/services/ @lomapopus
+/app/workers/ @lomapopus
+/tests/fixtures/ @lomapopus
