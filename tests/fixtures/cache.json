@@ -1,0 +1,5 @@
+{
+  "kind": "theory",
+  "question": "What does TTL mean for a cached entry?",
+  "answer": "Time to live is how long the cached entry remains valid before it expires."
+}
