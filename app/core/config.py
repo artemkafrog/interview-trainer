@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     auto_publish_threshold: float = 0.85
     max_upload_mb: int = 20
     max_files_per_submission: int = 10
+    max_active_submissions_per_user: int = 5
+
+    log_level: str = "INFO"
+    log_json: bool = True
 
 
 @lru_cache

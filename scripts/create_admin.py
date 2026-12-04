@@ -21,11 +21,12 @@ def main() -> None:
     parser.add_argument("password")
     args = parser.parse_args()
 
+    email = args.email.lower()
     with SessionLocal() as session:
-        user = session.scalar(select(User).where(User.email == args.email))
+        user = session.scalar(select(User).where(User.email == email))
         if user is None:
             user = User(
-                email=args.email,
+                email=email,
                 password_hash=hash_password(args.password),
             )
             session.add(user)
@@ -33,7 +34,7 @@ def main() -> None:
             user.password_hash = hash_password(args.password)
         user.role = UserRole.ADMIN
         session.commit()
-    print(f"Admin ready: {args.email}")
+    print(f"Admin ready: {email}")
 
 
 if __name__ == "__main__":
