@@ -55,3 +55,15 @@ jobs:
           cp .env.example .env
           docker compose config -q
           docker compose --profile prod -f docker-compose.yml config -q
+      - name: Start Compose and verify the shared uploads volume
+        run: |
+          docker compose up -d --build --wait --wait-timeout 180
+          docker compose exec -T api python -m scripts.seed
+          docker compose exec -T api sh -c 'echo compose-smoke > /data/uploads/.compose-smoke'
+          docker compose exec -T worker grep -qx compose-smoke /data/uploads/.compose-smoke
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail=60
+      - name: Remove CI containers and volumes
+        if: always()
+        run: docker compose down -v

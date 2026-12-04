@@ -44,6 +44,12 @@ services:
     command: celery -A app.workers.celery_app worker -l info
     env_file: .env
     volumes: [uploads:/data/uploads]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect --timeout=4 --destination \"celery@$$HOSTNAME\" ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
     depends_on:
       api: {condition: service_healthy}
   caddy:
