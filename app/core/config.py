@@ -1,7 +1,9 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
+from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,8 +25,10 @@ class Settings(BaseSettings):
     s3_secret_key: str = "minio12345"
     s3_bucket: str = "submissions"
 
+    llm_provider: Literal["anthropic", "openrouter"] = "anthropic"
     anthropic_api_key: str = ""
-    llm_model: str = "claude-sonnet-5-5"
+    openrouter_api_key: SecretStr = SecretStr("")
+    llm_model: str | None = None
     auto_publish_threshold: float = 0.85
     max_upload_mb: int = 20
     max_files_per_submission: int = 10
