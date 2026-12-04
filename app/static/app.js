@@ -39,6 +39,40 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+/**
+ * Replace the children of `root`. Unlike Element.replaceChildren it accepts
+ * nested arrays and skips null/false, so `cond && h(...)` is safe.
+ */
+function mount(root, ...children) {
+  root.replaceChildren(
+    ...children.flat(Infinity).filter((c) => c != null && c !== false),
+  );
+}
+
+/** Light/dark theme: the choice is remembered; the default is light. */
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const button = document.getElementById("theme-toggle");
+  if (button) {
+    const label = theme === "dark" ? "Включить светлую тему"
+      : "Включить тёмную тему";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+  }
+}
+
+function initTheme() {
+  applyTheme(document.documentElement.dataset.theme === "dark"
+    ? "dark" : "light");
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark"
+      ? "light" : "dark";
+    applyTheme(next);
+    try { localStorage.setItem("theme", next); } catch (_) { /* private mode */ }
+  });
+}
+initTheme();
+
 /** Render Markdown safely (sanitized); falls back to plain text. */
 function md(text) {
   const box = h("div", { class: "md" });
@@ -110,7 +144,7 @@ function logout(redirect = true) {
 }
 
 function renderNav() {
-  $nav.replaceChildren(
+  mount($nav, 
     h("a", { href: "#/" }, "Позиции"),
     isAdmin() && h("a", { href: "#/review" }, "Модерация"),
     state.user
@@ -146,7 +180,7 @@ function pageLogin() {
     await login(email.value, password.value);
     location.hash = "#/";
   });
-  $app.replaceChildren(
+  mount($app, 
     h("h1", {}, "Вход"),
     h("form", { class: "card stack", onsubmit: submit },
       h("div", {}, h("label", {}, "Email"), email),
@@ -170,10 +204,11 @@ async function pageHome() {
         h("a", { class: "card", href: `#/position/${p.id}` },
           h("h3", {}, p.title),
           h("div", { class: "muted" }, p.description),
-          h("div", { class: "muted" }, `Заданий: ${p.tasks_count}`))))
+          h("div", { class: "card-meta" },
+            h("span", { class: "pill" }, `Заданий: ${p.tasks_count}`)))))
     : h("p", { class: "muted" }, "Пока нет ни одной позиции."));
   if (isAdmin()) children.push(positionForm());
-  $app.replaceChildren(...children);
+  mount($app, ...children);
 }
 
 function positionForm() {
@@ -227,7 +262,7 @@ async function pagePosition(id) {
   }, h("option", { value: "" }, "Все"),
     Object.entries(options).map(([v, t]) => h("option", { value: v }, t)));
 
-  $app.replaceChildren(
+  mount($app, 
     h("a", { href: "#/" }, "← Все позиции"),
     h("h1", {}, position.title),
     h("p", { class: "muted" }, position.description),
@@ -340,13 +375,13 @@ async function poll(submissionId, statusEl) {
 
 async function pageReview() {
   if (!isAdmin()) {
-    $app.replaceChildren(h("p", {}, "Только для администраторов."));
+    mount($app, h("p", {}, "Только для администраторов."));
     return;
   }
   const QUEUE_LIMIT = 50;
   const queue = await api(`/admin/review-queue?limit=${QUEUE_LIMIT}`);
   const hiddenCount = queue.total - queue.items.length;
-  $app.replaceChildren(
+  mount($app, 
     h("h1", {}, "Очередь модерации"),
     h("p", { class: "muted" }, `Заданий на проверке: ${queue.total}`),
     hiddenCount > 0 && h("p", { class: "muted" },
@@ -413,7 +448,7 @@ async function route() {
     else if (section === "review") await pageReview();
     else await pageHome();
   } catch (err) {
-    $app.replaceChildren(h("p", { class: "status-bad" }, err.message));
+    mount($app, h("p", { class: "status-bad" }, err.message));
   }
 }
 
