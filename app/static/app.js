@@ -169,7 +169,8 @@ async function pageHome() {
     ? h("div", { class: "grid" }, positions.map((p) =>
         h("a", { class: "card", href: `#/position/${p.id}` },
           h("h3", {}, p.title),
-          h("div", { class: "muted" }, p.description))))
+          h("div", { class: "muted" }, p.description),
+          h("div", { class: "muted" }, `Заданий: ${p.tasks_count}`))))
     : h("p", { class: "muted" }, "Пока нет ни одной позиции."));
   if (isAdmin()) children.push(positionForm());
   $app.replaceChildren(...children);
@@ -211,11 +212,11 @@ async function pagePosition(id) {
     const params = new URLSearchParams({ limit: LIMIT, offset });
     if (filters.kind) params.set("kind", filters.kind);
     if (filters.difficulty) params.set("difficulty", filters.difficulty);
-    const tasks = await api(`/positions/${id}/tasks?${params}`);
-    tasks.forEach((task) => list.append(taskCard(task)));
-    offset += tasks.length;
-    more.hidden = tasks.length < LIMIT;
-    if (reset && !tasks.length) {
+    const page = await api(`/positions/${id}/tasks?${params}`);
+    page.items.forEach((task) => list.append(taskCard(task)));
+    offset += page.items.length;
+    more.hidden = offset >= page.total;
+    if (reset && !page.items.length) {
       list.append(h("p", { class: "muted" },
         "Заданий пока нет. Загрузите файлы выше, чтобы добавить."));
     }
@@ -342,11 +343,16 @@ async function pageReview() {
     $app.replaceChildren(h("p", {}, "Только для администраторов."));
     return;
   }
-  const queue = await api("/admin/review-queue");
+  const QUEUE_LIMIT = 50;
+  const queue = await api(`/admin/review-queue?limit=${QUEUE_LIMIT}`);
+  const hiddenCount = queue.total - queue.items.length;
   $app.replaceChildren(
     h("h1", {}, "Очередь модерации"),
-    h("p", { class: "muted" }, `Заданий на проверке: ${queue.length}`),
-    h("div", { class: "stack" }, queue.map(reviewCard)),
+    h("p", { class: "muted" }, `Заданий на проверке: ${queue.total}`),
+    hiddenCount > 0 && h("p", { class: "muted" },
+      `Показаны первые ${QUEUE_LIMIT}. Обработайте их и обновите страницу, ` +
+      `чтобы увидеть остальные (${hiddenCount}).`),
+    h("div", { class: "stack" }, queue.items.map(reviewCard)),
   );
 }
 

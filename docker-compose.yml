@@ -16,24 +16,36 @@ services:
   redis:
     image: redis:7
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
   api:
     build: .
     restart: unless-stopped
     command: >
       sh -c "alembic upgrade head &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+             --proxy-headers --forwarded-allow-ips='*'"
     env_file: .env
     volumes: [uploads:/data/uploads]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     depends_on:
       db: {condition: service_healthy}
-      redis: {condition: service_started}
+      redis: {condition: service_healthy}
   worker:
     build: .
     restart: unless-stopped
     command: celery -A app.workers.celery_app worker -l info
     env_file: .env
     volumes: [uploads:/data/uploads]
-    depends_on: [api]
+    depends_on:
+      api: {condition: service_healthy}
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -44,7 +56,8 @@ services:
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
-    depends_on: [api]
+    depends_on:
+      api: {condition: service_healthy}
 volumes:
   pgdata:
   uploads:

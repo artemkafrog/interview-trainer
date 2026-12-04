@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     Enum,
     Float,
@@ -13,6 +14,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.sql import expression
 
 from app.db.base import (
     Base,
@@ -54,6 +56,9 @@ class Position(Base):
     slug: Mapped[str] = mapped_column(String(120), unique=True, index=True)
     title: Mapped[str] = mapped_column(String(255))
     description: Mapped[str] = mapped_column(Text, default="")
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=expression.true()
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now
     )
@@ -68,13 +73,18 @@ class Submission(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     position_id: Mapped[int] = mapped_column(ForeignKey("positions.id"))
-    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    author_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"), index=True
+    )
     status: Mapped[SubmissionStatus] = mapped_column(
         Enum(SubmissionStatus), default=SubmissionStatus.UPLOADED
     )
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
     )
 
     files: Mapped[list["SourceFile"]] = relationship(
@@ -111,7 +121,9 @@ class Task(Base):
     submission_id: Mapped[int | None] = mapped_column(
         ForeignKey("submissions.id")
     )
-    author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    author_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"), index=True
+    )
     kind: Mapped[TaskKind] = mapped_column(Enum(TaskKind), index=True)
     title: Mapped[str] = mapped_column(String(255))
     question: Mapped[str] = mapped_column(Text)
@@ -129,7 +141,7 @@ class Task(Base):
     review_note: Mapped[str | None] = mapped_column(Text)
     fingerprint: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=_now
+        DateTime(timezone=True), default=_now, index=True
     )
 
     position: Mapped[Position] = relationship(back_populates="tasks")
