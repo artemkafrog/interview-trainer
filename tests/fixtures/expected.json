@@ -1,0 +1,140 @@
+{
+  "theory.txt": {
+    "position": "Python Backend Developer",
+    "text_contains": ["как ключ в Python dict"],
+    "tasks": [{
+      "kind": "theory",
+      "keywords": ["dict", "словар"],
+      "answer": "A list is unhashable and cannot be a dictionary key."
+    }]
+  },
+  "practice.png": {
+    "position": "Python Backend Developer",
+    "images": 1,
+    "tasks": [{
+      "kind": "practice",
+      "keywords": ["палиндром", "palindrome"],
+      "solution": null
+    }]
+  },
+  "sql-window-functions.png": {
+    "position": "SQL / Data Analyst",
+    "images": 1,
+    "tasks": [{
+      "kind": "theory",
+      "keywords": ["row_number"],
+      "options": [
+        "RANK() никогда не даёт одинаковые значения при равенстве",
+        "ROW_NUMBER() всегда выдаёт уникальный номер строке внутри партиции",
+        "RANK() при равенстве даёт одинаковый ранг и может \"пропускать\" следующий номер",
+        "ROW_NUMBER() сортирует таблицу физически на диске"
+      ],
+      "correct_options": [2, 3],
+      "answer_contains": ["row_number", "уникаль", "rank", "одинаков", "пропуск"],
+      "answer": "ROW_NUMBER assigns unique numbers within a partition. RANK gives ties the same rank and can leave gaps."
+    }]
+  },
+  "http-status.pdf": {
+    "position": "Python Backend Developer",
+    "text_contains": ["HTTP 401 and 403"],
+    "tasks": [{
+      "kind": "theory",
+      "keywords": ["401"],
+      "answer": "401 indicates missing or invalid credentials. 403 indicates that access is refused."
+    }]
+  },
+  "isolation-scan.pdf": {
+    "position": "SQL / Data Analyst",
+    "images": 1,
+    "tasks": [{
+      "kind": "theory",
+      "keywords": ["dirty read", "uncommitted"],
+      "answer": "A dirty read observes changes from another transaction before they commit."
+    }]
+  },
+  "joins-table.docx": {
+    "position": "SQL / Data Analyst",
+    "text_contains": ["LEFT JOIN", "Left table", "2 | Oak", "8 | Ash", "Right table", "Right id | Right name", "2 | Birch", "7 | River"],
+    "tasks": [{
+      "kind": "practice",
+      "keywords": ["left join"],
+      "solution": null
+    }]
+  },
+  "first_unique.py": {
+    "position": "Python Backend Developer",
+    "text_contains": ["```python", "'swiss' -> 'w'", "def first_unique"],
+    "tasks": [{
+      "kind": "practice",
+      "keywords": ["first_unique", "character"],
+      "solution": "Count characters and return the first one with a count of one."
+    }]
+  },
+  "merge_intervals.py": {
+    "position": "Python Backend Developer",
+    "text_contains": ["```python", "[[1, 6], [8, 10]]", "def merge_intervals"],
+    "tasks": [{
+      "kind": "practice",
+      "keywords": ["interval"],
+      "solution": "Sort intervals and merge when the next start is at most the last end."
+    }]
+  },
+  "aggregation.sql": {
+    "position": "SQL / Data Analyst",
+    "text_contains": ["```sql", "COUNT(*) >= 3"],
+    "tasks": [{
+      "kind": "practice",
+      "keywords": ["paid order"],
+      "solution": "Filter paid orders, group by customer, and use HAVING COUNT(*) >= 3."
+    }]
+  },
+  "anti_join.sql": {
+    "position": "SQL / Data Analyst",
+    "text_contains": ["```sql", "WHERE NOT EXISTS"],
+    "tasks": [{
+      "kind": "practice",
+      "keywords": ["never placed", "without order", "no order"],
+      "solution": "Use a correlated NOT EXISTS subquery for matching orders."
+    }]
+  },
+  "interview-notes.txt": {
+    "position": "Python Backend Developer",
+    "text_contains": ["чем list отличается от tuple", "Cat dog cat"],
+    "tasks": [
+      {"kind": "theory", "keywords": ["tuple"], "answer": "Lists are mutable and tuples are immutable."},
+      {"kind": "practice", "keywords": ["частот", "слова"], "solution": null}
+    ]
+  },
+  "indexes.md": {
+    "position": "SQL / Data Analyst",
+    "text_contains": ["# SQL interview notes", "frequently updated"],
+    "tasks": [{
+      "kind": "theory",
+      "keywords": ["index"],
+      "answer": "Indexes can speed up reads but occupy space and increase the cost of writes."
+    }]
+  },
+  "meeting-notes.txt": {
+    "position": "Python Backend Developer",
+    "text_contains": ["график отпусков"],
+    "tasks": []
+  },
+  "queues.yaml": {
+    "position": "Python Backend Developer",
+    "text_contains": ["FIFO queue"],
+    "tasks": [{
+      "kind": "theory",
+      "keywords": ["fifo"],
+      "answer": "The earliest inserted element still in the queue is removed first."
+    }]
+  },
+  "cache.json": {
+    "position": "Python Backend Developer",
+    "text_contains": ["TTL"],
+    "tasks": [{
+      "kind": "theory",
+      "keywords": ["ttl", "time to live"],
+      "answer": "TTL is the time a cached entry remains valid before expiry."
+    }]
+  }
+}

@@ -1,0 +1,3 @@
+kind: theory
+question: In a FIFO queue, which element is removed first?
+answer: The element inserted earliest among the elements still in the queue.
