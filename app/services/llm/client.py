@@ -18,6 +18,10 @@ OPENROUTER_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 logger = logging.getLogger(__name__)
 
 
+class MissingToolCallError(ValueError):
+    """The model response did not contain the requested tool call."""
+
+
 class LLMClient(Protocol):
     """Interface so the model provider can be swapped or mocked."""
 
@@ -33,10 +37,16 @@ class AnthropicClient:
     def __init__(self) -> None:
         """Create the SDK client from application settings."""
         settings = get_settings()
-        if settings.llm_provider == "openrouter":
+        self._openrouter = settings.llm_provider == "openrouter"
+        self._fallback_model = (
+            settings.llm_fallback_model.strip() if self._openrouter else ""
+        )
+        if self._openrouter:
             self._client = anthropic.Anthropic(
                 base_url="https://openrouter.ai/api",
                 auth_token=settings.openrouter_api_key.get_secret_value(),
+                timeout=60.0,
+                max_retries=0,
             )
             # Older SDK versions also load ANTHROPIC_API_KEY from the env.
             self._client.api_key = None
@@ -79,25 +89,63 @@ class AnthropicClient:
         self, contents: list[ExtractedContent], position_title: str
     ) -> ParsedBatch:
         """Call the model and validate its structured answer."""
+        if self._openrouter and not self._client.auth_token:
+            raise ValueError(
+                "Set OPENROUTER_API_KEY for the OpenRouter provider"
+            )
+
         system = SYSTEM_PROMPT.format(position=position_title)
         blocks = self._build_blocks(contents)
         try:
-            return self._request_batch(system, blocks)
+            return self._parse_with_model(self._model, system, blocks)
+        except (
+            anthropic.APIConnectionError,
+            anthropic.APIStatusError,
+            ValidationError,
+            MissingToolCallError,
+        ) as exc:
+            if not self._fallback_model or self._fallback_model == self._model:
+                raise
+            if isinstance(exc, anthropic.APIStatusError):
+                status = exc.status_code
+                if status not in {404, 408, 429} and not 500 <= status < 600:
+                    raise
+                reason = f"HTTP {status}"
+            else:
+                reason = type(exc).__name__
+            logger.warning(
+                "Model %s failed (%s), using %s",
+                self._model,
+                reason,
+                self._fallback_model,
+            )
+            return self._parse_with_model(self._fallback_model, system, blocks)
+
+    def _parse_with_model(
+        self, model: str, system: str, blocks: list[dict[str, Any]]
+    ) -> ParsedBatch:
+        """Allow one repeat when the tool arguments fail validation."""
+        try:
+            return self._request_batch(model, system, blocks)
         except ValidationError:
-            logger.warning("Invalid %s tool input, retrying once", TOOL_NAME)
+            logger.warning(
+                "Invalid %s tool input from %s, retrying", TOOL_NAME, model
+            )
 
         return self._request_batch(
+            model,
             f"{system}\nReturn tool arguments that match the input schema. "
             "Pass `tasks` as a JSON array, including when it is empty.",
             blocks,
         )
 
     def _request_batch(
-        self, system: str, blocks: list[dict[str, Any]]
+        self, model: str, system: str, blocks: list[dict[str, Any]]
     ) -> ParsedBatch:
         """Request and validate one tool response."""
+        sampling = {"temperature": 0.0} if self._openrouter else None
         response = self._client.messages.create(
-            model=self._model,
+            model=model,
             max_tokens=8000,
             system=system,
             tools=[
@@ -109,8 +157,13 @@ class AnthropicClient:
             ],
             tool_choice={"type": "tool", "name": TOOL_NAME},
             messages=[{"role": "user", "content": blocks}],
+            extra_body=sampling,
         )
         for block in response.content:
             if block.type == "tool_use" and block.name == TOOL_NAME:
                 return ParsedBatch.model_validate(block.input)
+        if self._openrouter:
+            raise MissingToolCallError(
+                f"Model {model} returned no {TOOL_NAME} call"
+            )
         return ParsedBatch(rejected_reason="Model returned no tool call.")

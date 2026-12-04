@@ -54,6 +54,8 @@ then `CREATE DATABASE app OWNER app`. Test a restore on a spare machine at
 least once.
 
 ## Rotate keys
+- **OpenRouter key.** Edit `OPENROUTER_API_KEY` in `.env`, then run
+  `$DC up -d --force-recreate api worker`.
 - **Anthropic key:** edit `ANTHROPIC_API_KEY` in `.env`, then
   `$DC up -d api worker`.
 - **SECRET_KEY:** changing it logs everyone out (JWTs become invalid).
@@ -62,7 +64,8 @@ least once.
 
 ## Typical problems
 - *Submission stuck in `uploaded`*: worker is down: `$DC logs worker`.
-- *`failed` with an API error*: check the Anthropic key and quota.
+- *`failed` with a model API error.* Check the worker logs and the key and
+  quota for the provider selected in `LLM_PROVIDER`.
 - *Users get 429 on login*: 5 failures/min/IP; wait a minute. Behind
   Caddy the real client IP is taken from `X-Forwarded-For`.
 - *Made a user admin by mistake*: `POST /admin/users/{id}/role`.

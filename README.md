@@ -8,7 +8,7 @@ Backend: FastAPI + PostgreSQL + Celery. Frontend: static files in
 
 ```bash
 cp .env.example .env              # then set OPENROUTER_API_KEY (see "Language model API")
-docker compose up --build         # migrations run automatically
+docker compose up -d --build --wait  # migrations run automatically
 ```
 
 In a second terminal, once the `api` container is healthy:
@@ -36,12 +36,46 @@ Always read the generated file: new NOT NULL columns need a backfill.
 
 ## Language model API
 
-The example `.env` uses the OpenRouter free model
-`nvidia/nemotron-3.5-super-vl:free`. Create a key in
-[OpenRouter](https://openrouter.ai/settings/keys) and set
-`OPENROUTER_API_KEY` in `.env`. For direct Anthropic access, set
-`LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`, then remove `LLM_MODEL`
-to use the Anthropic default or set it to an Anthropic model ID.
+Set `LLM_PROVIDER=openrouter` in `.env` and add a local
+`OPENROUTER_API_KEY`. Create the key in [OpenRouter](https://openrouter.ai/settings/keys).
+Both defaults were checked with an image and a structured `save_tasks` call.
+
+| Setting | Free model |
+| --- | --- |
+| `LLM_MODEL` | `nvidia/nemotron-3.5-super-vl:free` |
+| `LLM_FALLBACK_MODEL` | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` |
+
+The worker tries the fallback on a timeout, unavailable model, HTTP 429 or
+server error, or unusable tool output. OpenRouter quotas still apply to the
+key. HTTP 401 and 403 are reported directly. An empty `LLM_FALLBACK_MODEL`
+disables fallback. For direct Anthropic access, set `LLM_PROVIDER=anthropic`
+and `ANTHROPIC_API_KEY`, then remove `LLM_MODEL` or set it to an Anthropic ID.
+
+After changing `.env`, recreate the services to reload their environment.
+
+```bash
+docker compose up -d --build --force-recreate --wait api worker
+docker compose ps
+docker compose exec -T api python -m scripts.seed
+```
+
+Sign in at http://localhost:8000 as the development admin, open **Data Analyst**,
+and upload `tests/fixtures/sql-window-functions.png`. Wait for **Готово** and
+open the generated card. If the upload fails, inspect the worker log.
+
+```bash
+docker compose logs worker --tail=60
+```
+
+To start with empty volumes, use a disposable Compose project. Stop any stack
+using port 8000 first.
+
+```bash
+docker compose -p interview-free-model-test down -v
+docker compose -p interview-free-model-test up -d --build --wait
+docker compose -p interview-free-model-test exec -T api python -m scripts.seed
+docker compose -p interview-free-model-test logs worker --tail=60
+```
 
 The expected tasks for each test input are in
 `tests/fixtures/expected.json`. Local extraction checks:
@@ -50,9 +84,9 @@ The expected tasks for each test input are in
 python -m pytest -q tests/test_extraction.py
 ```
 
-Live check of the OpenRouter integration (needs a key, does not need
-PostgreSQL or Redis); it sends four fixtures to the free model, including
-the SQL quiz and an image-only PDF:
+Run the live checks with an OpenRouter key. They test each model directly
+with the PNG and PDF scan and also check the primary model with the SQL quiz
+and a text fixture.
 
 ```bash
 RUN_OPENROUTER_SMOKE=1 python -m pytest -q tests/test_llm_client.py -k live

@@ -6,6 +6,10 @@ from typing import Literal
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+OPENROUTER_FALLBACK_MODEL = (
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+)
+
 
 class Settings(BaseSettings):
     """Runtime configuration for the whole service."""
@@ -29,6 +33,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     openrouter_api_key: SecretStr = SecretStr("")
     llm_model: str | None = None
+    llm_fallback_model: str = OPENROUTER_FALLBACK_MODEL
     auto_publish_threshold: float = 0.85
     max_upload_mb: int = 20
     max_files_per_submission: int = 10
