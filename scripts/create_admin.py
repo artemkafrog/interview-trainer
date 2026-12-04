@@ -15,7 +15,7 @@ from app.db.session import SessionLocal
 
 
 def main() -> None:
-    """Parse arguments and create or promote the admin user."""
+    """Create the admin user or reset the password of an existing one."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("email")
     parser.add_argument("password")
@@ -30,6 +30,8 @@ def main() -> None:
                 password_hash=hash_password(args.password),
             )
             session.add(user)
+        else:
+            user.password_hash = hash_password(args.password)
         user.role = UserRole.ADMIN
         session.commit()
     print(f"Admin ready: {email}")
