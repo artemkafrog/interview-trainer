@@ -23,6 +23,8 @@ automatically, doubtful ones go to an admin moderation queue.
 
 See how Interview Trainer turns an uploaded SQL question into a practice card.
 
+https://github.com/user-attachments/assets/a202e97f-87b7-4aab-abca-ff2d11fb8546
+
 ## Features
 
 **For users**
