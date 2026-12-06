@@ -19,6 +19,10 @@ automatically, doubtful ones go to an admin moderation queue.
   <img src="docs/img/home-dark.png" width="49%" alt="Positions, dark theme">
 </p>
 
+## Demo
+
+See how Interview Trainer turns an uploaded SQL question into a practice card.
+
 ## Features
 
 **For users**
