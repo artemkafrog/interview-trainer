@@ -74,12 +74,45 @@ function initTheme() {
 initTheme();
 
 /** Render Markdown safely (sanitized); falls back to plain text. */
+// LaTeX formulas: \( ... \), \[ ... \] and $$ ... $$. A single $ is not
+// treated as math on purpose, so prices and shell code stay untouched.
+const MATH_PATTERN = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)/g;
+const MATH_OPTIONS = {
+  delimiters: [
+    { left: "$$", right: "$$", display: true },
+    { left: "\\[", right: "\\]", display: true },
+    { left: "\\(", right: "\\)", display: false },
+  ],
+  throwOnError: false,
+};
+
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/**
+ * Render Markdown (with LaTeX formulas) safely. Formulas are set aside
+ * before Markdown parsing, because it would eat the backslashes, and put
+ * back as escaped text after sanitizing; KaTeX then typesets them.
+ */
 function md(text) {
   const box = h("div", { class: "md" });
+  const source = text || "";
   if (window.marked && window.DOMPurify) {
-    box.innerHTML = DOMPurify.sanitize(marked.parse(text || ""));
+    const formulas = [];
+    const masked = source.replace(MATH_PATTERN, (formula) => {
+      formulas.push(formula);
+      return `XMATHX${formulas.length - 1}XENDX`;
+    });
+    const html = DOMPurify.sanitize(marked.parse(masked));
+    box.innerHTML = html.replace(/XMATHX(\d+)XENDX/g,
+      (_, index) => escapeHtml(formulas[Number(index)]));
+    if (window.renderMathInElement) {
+      window.renderMathInElement(box, MATH_OPTIONS);
+    }
   } else {
-    box.textContent = text || "";
+    box.textContent = source;
   }
   return box;
 }
@@ -391,6 +424,29 @@ async function pageReview() {
   );
 }
 
+/**
+ * Markdown editor with a live preview, used on the moderation page so the
+ * moderator sees how the task will be rendered for users.
+ */
+function markdownField(label, textarea) {
+  const preview = h("div", { class: "preview" });
+  let timer = null;
+  const render = () => {
+    const value = textarea.value.trim();
+    mount(preview, value ? md(value) : h("p", { class: "muted" }, "Пусто"));
+  };
+  textarea.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(render, 150);
+  });
+  render();
+  return h("div", {},
+    h("label", {}, label),
+    h("div", { class: "md-editor" },
+      h("div", {}, h("div", { class: "pane-title" }, "Разметка"), textarea),
+      h("div", {}, h("div", { class: "pane-title" }, "Превью"), preview)));
+}
+
 function reviewCard(task) {
   const f = {
     title: h("input", { value: task.title }),
@@ -424,10 +480,13 @@ function reviewCard(task) {
       h("span", { class: `badge ${task.kind}` }, KIND[task.kind]),
       h("span", { class: "badge" },
         `уверенность ${Math.round(task.confidence * 100)}%`)),
-    task.review_note && h("p", { class: "status-bad" },
-      `Замечания модели: ${task.review_note}`),
-    field("Заголовок", f.title), field("Условие / вопрос", f.question),
-    field("Ответ", f.answer), field("Решение", f.solution),
+    task.review_note && h("div", { class: "status-bad" },
+      h("strong", {}, "Замечания модели: "),
+      md(task.review_note)),
+    field("Заголовок", f.title),
+    markdownField("Условие / вопрос", f.question),
+    markdownField("Ответ", f.answer),
+    markdownField("Решение", f.solution),
     field("Уровень", f.difficulty), field("Комментарий", note),
     h("div", { class: "row" },
       h("button", { class: "primary", onclick: decide("approve") },
