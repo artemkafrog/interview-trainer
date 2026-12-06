@@ -19,6 +19,12 @@
   <img src="docs/img/home-dark.png" width="49%" alt="Позиции, тёмная тема">
 </p>
 
+## Демо
+
+Посмотрите, как Interview Trainer превращает загруженный SQL-вопрос в карточку задания.
+
+https://github.com/user-attachments/assets/a202e97f-87b7-4aab-abca-ff2d11fb8546
+
 ## Возможности
 
 **Пользователям**
