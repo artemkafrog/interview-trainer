@@ -232,6 +232,8 @@ form.card > button.primary { align-self: stretch; padding: 10px 16px; }
 }
 .status-ok { color: var(--ok); }
 .status-bad { color: var(--bad); }
+.status-bad .md { display: inline; }
+.status-bad .md p { display: inline; margin: 0; }
 
 /* ---------- Markdown ---------- */
 .md p:first-child { margin-top: 0; }
@@ -253,6 +255,37 @@ form.card > button.primary { align-self: stretch; padding: 10px 16px; }
   text-align: left; }
 .md th { background: var(--subtle); }
 .md ul, .md ol { padding-left: 1.3em; }
+.md blockquote {
+  margin: 12px 0; padding: 2px 0 2px 14px; color: var(--muted);
+  border-left: 3px solid var(--line-strong);
+}
+.md pre code { white-space: pre; }
+.md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.md .katex { font-size: 1.05em; }
+.md > :first-child { margin-top: 0; }
+
+/* ---------- Markdown editor (moderation) ---------- */
+.md-editor {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px; align-items: start;
+}
+.md-editor > div { min-width: 0; }
+.md-editor textarea {
+  min-height: 190px; max-height: 420px; font-size: .86rem; line-height: 1.5;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.pane-title {
+  margin-bottom: 6px; font-size: .7rem; font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.preview {
+  min-height: 190px; max-height: 420px; overflow: auto;
+  padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); background: var(--subtle);
+}
+@media (max-width: 760px) {
+  .md-editor { grid-template-columns: 1fr; }
+}
 
 /* ---------- Toast ---------- */
 #toast {
